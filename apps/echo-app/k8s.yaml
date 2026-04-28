@@ -1,0 +1,39 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: echo-app
+  namespace: gateway-demo
+  labels:
+    app: echo-app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: echo-app
+  template:
+    metadata:
+      labels:
+        app: echo-app
+    spec:
+      containers:
+        - name: echo
+          image: mendhak/http-https-echo:34
+          ports:
+            - containerPort: 8080
+          env:
+            - name: ECHO_BACK_TO_CLIENT
+              value: "true"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: echo-app
+  namespace: gateway-demo
+  labels:
+    app: echo-app
+spec:
+  selector:
+    app: echo-app
+  ports:
+    - port: 80
+      targetPort: 8080

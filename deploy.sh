@@ -49,6 +49,7 @@ echo ""
 echo "=== Deploying apps ==="
 kubectl apply -f "${SCRIPT_DIR}/apps/root-api/k8s.yaml"
 kubectl apply -f "${SCRIPT_DIR}/apps/api-service/k8s.yaml"
+kubectl apply -f "${SCRIPT_DIR}/apps/echo-app/k8s.yaml"
 
 echo ""
 echo "=== Deploying Gateway API resources ==="
@@ -56,11 +57,13 @@ kubectl apply -f "${SCRIPT_DIR}/gateway/gateway.yaml"
 sleep 2
 kubectl apply -f "${SCRIPT_DIR}/gateway/httproutes.yaml"
 kubectl apply -f "${SCRIPT_DIR}/gateway/httproutes-domain.yaml"
+kubectl apply -f "${SCRIPT_DIR}/gateway/httproutes-rewrite.yaml"
 
 echo ""
 echo "=== Waiting for all pods to be ready ==="
 kubectl wait --for=condition=ready pod -l app=root-api -n gateway-demo --timeout=60s
 kubectl wait --for=condition=ready pod -l app=api-service -n gateway-demo --timeout=60s
+kubectl wait --for=condition=ready pod -l app=echo-app -n gateway-demo --timeout=60s
 
 echo ""
 echo "=== Deploy complete! ==="
@@ -74,3 +77,15 @@ NGF_IP=$(getent ahostsv4 host.docker.internal | head -1 | awk '{print $1}')
 echo "  curl --resolve example.com:80:${NGF_IP} http://example.com/        -> Root Service"
 echo "  curl --resolve api.example.com:80:${NGF_IP} http://api.example.com/ -> API Service"
 echo "  curl --resolve app.example.org:80:${NGF_IP} http://app.example.org/ -> Root Service (wildcard *.example.org)"
+echo ""
+echo "Test path rewrite (Ingress rewrite-target equivalent):"
+echo "  curl --resolve app.example.com:80:${NGF_IP} http://app.example.com/api/v1/users"
+echo "  -> Shows request URI as /v1/users (/api prefix stripped)"
+echo ""
+echo "Test request header injection:"
+echo "  curl --resolve app.example.com:80:${NGF_IP} http://app.example.com/echo/test"
+echo "  -> Shows X-Forwarded-Prefix and X-Gateway-Host headers"
+echo ""
+echo "Test response header modification:"
+echo "  curl -I --resolve app.example.com:80:${NGF_IP} http://app.example.com/secure-echo/test"
+echo "  -> Shows X-Response-Source and Strict-Transport-Security in response"
