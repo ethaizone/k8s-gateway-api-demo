@@ -1,0 +1,33 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: root-api
+  namespace: gateway-demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: root-api
+  template:
+    metadata:
+      labels:
+        app: root-api
+    spec:
+      containers:
+        - name: root-api
+          image: root-api:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 80
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: root-api
+  namespace: gateway-demo
+spec:
+  selector:
+    app: root-api
+  ports:
+    - port: 80
+      targetPort: 80
